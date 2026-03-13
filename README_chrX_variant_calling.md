@@ -1,232 +1,200 @@
-# Guia de Chamada de Variantes no Cromossomo X
+# Guide to Calling Variants on the X Chromosome
 
-> Este guia é um complemento ao pipeline geral de chamada de variantes do laboratório, com foco nas particularidades e boas práticas específicas para o cromossomo X (e Y). Para o pipeline completo, consulte o README principal deste repositório.
-
----
-
-## Sumário
-
-- [Por que o cromossomo X é diferente?](#por-que-o-cromossomo-x-é-diferente)
-- [Regiões especiais do cromossomo X](#regiões-especiais-do-cromossomo-x)
-- [Problemas comuns na chamada de variantes no chrX](#problemas-comuns-na-chamada-de-variantes-no-chrx)
-- [Boas práticas recomendadas](#boas-práticas-recomendadas)
-  - [1. Escolha do genoma de referência](#1-escolha-do-genoma-de-referência)
-  - [2. Ploidia na chamada de variantes](#2-ploidia-na-chamada-de-variantes)
-  - [3. Filtragem de variantes](#3-filtragem-de-variantes)
-  - [4. O que NÃO fazer: mascaramento da XTR no Y](#4-o-que-não-fazer-mascaramento-da-xtr-no-y)
-- [Relevância clínica](#relevância-clínica)
-- [Ferramentas úteis](#ferramentas-úteis)
-- [Referências](#referências)
+> This guide is a supplement to the lab's general variant calling pipeline, focusing on the specifics and best practices for the X (and Y) chromosome. For the complete pipeline, see the PipelineNGSpublic repository.
 
 ---
 
-## Por que o cromossomo X é diferente?
+## Summary
 
-O cromossomo X viola premissas fundamentais que sustentam os pipelines padrão de chamada de variantes, que foram desenvolvidos pensando nos autossomos.
+- [Why is the X chromosome different?](#why-is-the-x-chromosome-different)
+- [Special regions of the X chromosome](#regiões-especiais-do-cromossomo-x)
+- [Common problems when calling variants in chrX](#common-problems-when-calling-variants-in-chrx)
+- [Best practices](#best-practices)
+  - [1. Choice of reference genome](#1-choice-of-reference-genome)
+    - [1.1 What NOT to do: XTR masking on Y](#1.1-what-not-to-do-xtr-masking-y)
+  - [2. Ploidy in variant calls](#2-ploidy-in-variant-calls)
+  - [3. Variant filtering](#3-variant-filtering)
+- [Useful software](#useful-software)
+- [References](#references)
 
-Os cromossomos X e Y compartilham uma origem evolutiva comum — eram um par de autossomos homólogos que, há cerca de 180–120 milhões de anos, passaram por supressão de recombinação e diferenciação progressiva. Apesar disso, ainda compartilham regiões de alta similaridade de sequência, o que cria desafios técnicos importantes no alinhamento e na chamada de variantes.
+---
 
-Além disso, a **ploidia do cromossomo X varia com o complemento sexual** do indivíduo:
+## Why is the X chromosome different?
 
-| Complemento | Autossomos | Chr X | Chr Y |
+The X chromosome violates fundamental assumptions that underpin standard variant calling pipelines, which were developed with autosomes in mind.
+
+The X and Y chromosomes share a common evolutionary origin—they were a pair of homologous autosomes that, about 180–120 million years ago, underwent suppression of recombination and progressive differentiation. Despite this, they still share regions of high sequence similarity, which creates significant technical challenges in alignment and variant calling.
+
+Furthermore, the **ploidy of the X chromosome varies with the sex of the individual**:
+
+| Karyotype | Autosomal | Chr X | Chr Y |
 |:-----------:|:----------:|:-----:|:-----:|
-| XX          | diplóide   | diplóide | — |
-| XY          | diplóide   | haplóide (non-PAR) | haplóide (non-PAR) |
+| XX          | diploid   | diploid | — |
+| XY          | diploid   | haploid (non-PAR) | haploid (non-PAR) |
 
-Tratar o cromossomo X como um autossomo em amostras XY leva a erros sistemáticos tanto na chamada quanto na filtragem de variantes.
+Treating the X chromosome as an autosome in XY samples leads to systematic errors in both variant calling and filtering.
 
 ---
 
-## Regiões especiais do cromossomo X
+## Special regions of the X chromosome
 
-Entender a estrutura do cromossomo X é essencial para qualquer análise:
-
-### Regiões Pseudoautossômicas (PARs)
-As PARs são regiões nas extremidades dos cromossomos X e Y que ainda recombínam entre si a cada meiose, comportando-se como autossomos. Existem duas regiões:
-- **PAR1**: extremidade do braço curto (Xp/Yp) — maior e mais estudada
+### Pseudoautosomal Regions (PARs)
+PARs are regions at the ends of the X and Y chromosomes that recombine with each other during meiosis, behaving like autosomes. There are two regions:
+- **PAR1**: extremidade do braço curto (Xp/Yp) — which is longer
 - **PAR2**: extremidade do braço longo (Xq/Yq)
 
-Em pipelines padrão, as PARs do Y geralmente **não são mascaradas**, o que faz com que leituras de amostras XY se alinhem tanto ao X quanto ao Y, diluindo a cobertura e reduzindo drasticamente a chamada de variantes nessas regiões. Alinhar amostras ao genoma de referência informado pelo complemento sexual resulta em média **~4.900–4.980 variantes verdadeiras a mais nas PARs** em comparação ao alinhamento padrão.
-
-### Região X-Transposta (XTR)
-A XTR é uma região do braço longo do cromossomo X com ~99% de identidade de sequência com uma região homóloga no Y, resultante de uma transposição evolutiva. Essa similaridade extrema cria ambiguidade no alinhamento de reads, especialmente em amostras XY.
-
-### Regiões Amplicônicas
-Regiões com múltiplas cópias de sequências altamente similares, o que também dificulta o alinhamento único e preciso de reads.
+### X-Transposed Region (XTR)
+The XTR is a region on the long arm of the X chromosome with approximately 99% sequence identity to a homologous region on the Y chromosome, resulting from an evolutionary transposition. This extreme similarity creates ambiguity in the alignment of reads, especially in XY samples.
 
 ---
 
-## Problemas comuns na chamada de variantes no chrX
+## Common problems when calling variants in chrX
 
-### 1. Alinhamento ao genoma de referência padrão
-No genoma de referência padrão do GRCh38 (usado pelo 1000 Genomes), as PARs no Y **não estão mascaradas**. Isso faz com que:
-- Reads de amostras XX (sem Y) se alinhem erroneamente ao Y
-- Reads de amostras XY se dividam entre X e Y nas PARs, reduzindo cobertura e aumentando falsos negativos
+### 1. Alignment with the standard reference genome
+In the standard GRCh38 reference genome (used by 1000 Genomes), the PARs on Y are **not masked**. This causes:
+- Reads from XX samples (without Y) to misalign with Y
+- Reads from XY samples to split between X and Y in the PARs, reducing coverage and increasing false negatives.
 
-O resultado é que **praticamente nenhuma variante é chamada nas PARs com o alinhamento padrão** — uma perda enorme de informação biologicamente relevante.
+### 2. Diploid call in haploid regions
+In XY samples, the non-PAR X chromosome and the entire Y chromosome are haploid. When referred to as diploid (default GATK behavior if not specified):
+- **False positives increase dramatically**
+- The proportion of FP chromosomes in the diploid Y chromosome is more than 10 times greater than the autosomal range.
 
-### 2. Chamada diplóide em regiões haplóides
-Em amostras XY, o X non-PAR e o Y inteiro são haplóides. Quando chamados como diplóides (comportamento padrão do GATK se não especificado):
-- **Falsos positivos aumentam drasticamente**: média de **236 FP** no X non-PAR e **109 FP** no Y com chamada diplóide, contra **17 FP** e **3 FP** com chamada haplóide
-- A proporção de FP no Y diplóide (~0.0378) é mais de 10x maior que o range autossômico (0.0007–0.0028)
+### 3. Calibrated filters for autosomes applied to haploid chromosomes
+The standard GATK filtering thresholds were developed for diploid regions. Applying them to the haploid regions of X and Y in XY samples causes:
 
-### 3. Filtros calibrados para autossomos aplicados em cromossomos haplóides
-Os thresholds de filtragem padrão do GATK foram desenvolvidos para regiões diplóides. Aplicá-los às regiões haplóides do X e Y em amostras XY causa:
-
-- **Total Depth (DP)**: regiões haplóides têm ~metade da cobertura dos autossomos. Usar threshold diplóide remove a maioria das variantes verdadeiras — de ~58.662 TPs (threshold haplóide) para apenas ~16.082 TPs (threshold diplóide) no X non-PAR
-- **Allele Number (AN)**: com threshold diplóide de AN=20, **nenhuma variante verdadeira** permanece no X e Y non-PAR em amostras XY; com threshold haplóide de AN=10, preservam-se ~67.042 TPs no X e ~2.333 no Y
-- **QualByDepth (QD)**: como QD é inversamente proporcional ao DP, aumentar o threshold além do padrão (QD > 2) reduz FPs mas também elimina TPs — o tradeoff não compensa, exceto no Y onde QD ≤ 12 pode ser usado sem perda de TPs
+- **Total Depth (DP)**: haploid regions have ~half the coverage of autosomes. Using a diploid threshold removes most true variants.
+- **Allele Number (AN)**: with a diploid threshold of AN=20, **no true variants** remain in non-PAR X and Y in XY samples; with a haploid threshold of AN=10, more True Positive variants are preserved in X and in Y.
+- **QualByDepth (QD)**: since QD is inversely proportional to DP, increasing the threshold beyond the standard (QD > 2) reduces FPs but also eliminates TPs — the tradeoff does not compensate, except in Y where QD ≤ 12 can be used without loss of TPs.
 
 ---
 
-## Boas práticas recomendadas
+## Best Practices
 
-### 1. Escolha do genoma de referência
+### 1. Choice of reference genome
 
-Use versões do genoma de referência **informadas pelo complemento sexual da amostra** (Sex Chromosome Complement — SCC):
+Use sex chromosome complement (SCC) informed reference genome versions:
 
-**Para amostras XX:**
+**For XX samples:**
 ```
-Mascarar (hard mask) o cromossomo Y inteiro no genoma de referência
+Hard masking of the entire Y chromosome in the reference genome.
 ```
-Isso evita que reads do X se alinhem erroneamente ao Y, e melhora a chamada de variantes nas PARs e na XTR.
+This prevents reads from X from misaligning with Y, and improves variant calls in PARs and XTR.
 
-**Para amostras XY:**
+**For XY samples:**
 ```
-Mascarar apenas as PARs do cromossomo Y
+Hard mask only chrY PARs.
 ```
-Isso força o alinhamento das reads das PARs ao X (onde a chamada de variantes é mais confiável), mantendo o restante do Y disponível para alinhamento.
+This forces the alignment of the PAR reads to the X region (where variant calling is most reliable), keeping the rest of the Y region available for alignment.
 
-Ferramentas para gerar essas versões do genoma:
-- **XYalign** — automatiza a geração de versões SCC do genoma de referência
-- **bedtools maskfasta** — para mascaramento manual de regiões específicas
+Tools for generating these genome versions:
+- **XYalign** — automates the generation of SCC versions of the reference genome
+- **bedtools maskfasta** — for manual masking of specific regions
 
-> ⚠️ **Atenção**: Mascarar a XTR no Y em amostras XY **NÃO é recomendado** — veja a seção abaixo.
+> ⚠️ **Warning**: Masking XTR on Y in XY samples is **NOT recommended** — see the section below.
+
+---
+#### 1.1 What NOT to do: XTR masking on Y
+
+An intuitive approach to improve XTR alignment in XY samples would be to mask the XTR copy in Y, forcing all reads to X. **This strategy does not work and should be avoided.**
+
+When masking the XTR in Y in XY samples:
+- The number of **false positives increases** in the XTR of X
+- **More FPs** were observed on average per sample compared to standard SCC alignment (without XTR masking)
+- True positives increase only modestly
+
+The hypothesis that forcing reads to X would improve variant resolution in the XTR was not confirmed, probably due to the nature of sequence similarity in that region. **The development of a Y-specific alignment strategy for the XTR remains an open need.**
 
 ---
 
-### 2. Ploidia na chamada de variantes
+### 2. Diploid call in haploid regions
 
-No GATK HaplotypeCaller, especifique a ploidia correta por região:
+In the GATK HaplotypeCaller, specify the correct ploidy by region:
 
-**Para amostras XX:**
+**For XX samples:**
 ```bash
-# Cromossomo X inteiro: diplóide (comportamento padrão)
+# Entire X chromosome: diploid (default)
 gatk HaplotypeCaller \
     -R ref_XX.fa \
-    -I amostra.bam \
-    -O amostra.g.vcf.gz \
+    -I sample.bam \
+    -O sample.g.vcf.gz \
     -ERC GVCF
 ```
 
-**Para amostras XY (abordagem recomendada — haplóide nos non-PARs):**
+**For XY samples (recommended approach — haploid in non-PARs):**
 ```bash
-# PARs: chamada diplóide
+# PARs: diploid calling
 gatk HaplotypeCaller \
     -R ref_XY.fa \
-    -I amostra.bam \
-    -O amostra_PAR.g.vcf.gz \
+    -I sample.bam \
+    -O sample_PAR.g.vcf.gz \
     -L PAR1_coordinates.bed -L PAR2_coordinates.bed \
     -ERC GVCF \
     --sample-ploidy 2
 
-# X non-PAR e Y non-PAR: chamada haplóide
+# X non-PAR and Y non-PAR: haploid calling
 gatk HaplotypeCaller \
     -R ref_XY.fa \
-    -I amostra.bam \
-    -O amostra_nonPAR.g.vcf.gz \
+    -I sample.bam \
+    -O sample_nonPAR.g.vcf.gz \
     -L X_nonPAR.bed -L Y_nonPAR.bed \
     -ERC GVCF \
     --sample-ploidy 1
 ```
 
-> **Nota sobre joint genotyping**: O `GenotypeGVCFs` do GATK suporta ploidia mista, permitindo genotipar juntos o cromossomo X de amostras XX (diplóide) e XY (haplóide) no mesmo passo. Não é necessário separar os cohorts para esse fim.
+> **Note on joint genotyping:** The GATK `GenotypeGVCFs` supports mixed ploidy, allowing the X chromosome of XX (diploid) and XY (haploid) samples to be genotyped together in the same step. It is not necessary to separate the cohorts for this purpose.
 
 ---
 
-### 3. Filtragem de variantes
+### 3. Variant filtering
 
-Ajuste os thresholds de filtragem de acordo com a ploidia da região:
+Adjust the filtering thresholds according to the ploidy of the region:
 
 **Total Depth (DP):**
-- Autossomos e X em XX: threshold baseado na cobertura média autossômica (ex: 50%–150% da média)
-- X non-PAR e Y em XY: threshold baseado na cobertura média do X/Y (tipicamente ~metade da autossômica)
-
+- Autosomes and X in XX: threshold based on average autosomal coverage (e.g., 50%–150% of the average)
+- Non-PAR X and Y in XY: threshold based on average X/Y coverage (typically ~half of the autosomal coverage)
+  
 **Allele Number (AN):**
-- Use thresholds proporcionais ao número de alelos esperados. Para um cohort de 10 amostras XY, o AN máximo para regiões haplóides é 10 (não 20 como nos autossomos)
-- Recomendação: AN ≥ 5 para haplóides (ajustado ao tamanho do cohort)
+- Use thresholds proportional to the expected number of alleles. For a cohort of 10 XY samples, the maximum AN for haploid regions is 10 (not 20 as in autosomes).
+- Recommendation: AN ≥ 5 for haploids (adjusted to cohort size).
 
 **QualByDepth (QD):**
-- Manter threshold padrão (QD ≥ 2) para regiões haplóides
-- Aumentar o threshold além de 12 resulta em perda significativa de TPs sem redução proporcional de FPs
+- Maintain standard threshold (QD ≥ 2) for haploid regions
+- Increasing the threshold beyond 12 results in significant loss of TPs without a proportional reduction in FPs
 
-**Resumo dos filtros:**
+**Summary of filters:**
 
-| Filtro | Autossomos / X em XX | X non-PAR / Y em XY |
+| Filters | Autosomal / X em XX | X non-PAR / Y in XY |
 |--------|---------------------|---------------------|
-| QD     | ≥ 2.0               | ≥ 2.0 (até 12 no Y sem perda) |
-| DP     | 50%–150% média diplóide | 50%–150% média haplóide |
-| AN     | Baseado em 2× n amostras | Baseado em 1× n amostras |
-| SOR, FS, MQ, MQRankSum, ReadPosRankSum | Padrão GATK | Padrão GATK |
+| QD     | ≥ 2.0               | ≥ 2.0 (up to 12 in Y without loss) |
+| DP     | 50%–150% average diploid | 50%–150% haploid mean |
+| AN     | Based on 2× n samples | Basead on 1× n samples |
+| SOR, FS, MQ, MQRankSum, ReadPosRankSum | GATK Best Practices | GATK Best Practices |
 
 ---
 
-### 4. O que NÃO fazer: mascaramento da XTR no Y
+## Useful software
 
-Uma abordagem intuitiva para melhorar o alinhamento na XTR em amostras XY seria mascarar a cópia da XTR no Y, forçando todas as reads para o X. **Esta estratégia não funciona e deve ser evitada.**
-
-Ao mascarar a XTR no Y em amostras XY:
-- O número de **falsos positivos aumenta ~10 vezes** na XTR do X
-- Foram observados **33.344 FPs a mais** em média por amostra em comparação ao alinhamento SCC padrão (sem mascaramento da XTR)
-- Os verdadeiros positivos aumentam apenas modestamente (de ~2.171 para ~2.801 TPs)
-
-A hipótese de que forçar reads ao X melhoraria a resolução de variantes na XTR não se confirmou, provavelmente devido à natureza da similaridade de sequência nessa região. **O desenvolvimento de uma estratégia de alinhamento Y-específica para a XTR permanece uma necessidade em aberto.**
-
----
-
-## Relevância clínica
-
-A exclusão ou o processamento inadequado do cromossomo X em estudos genômicos tem consequências diretas para a descoberta de variantes com relevância clínica. Utilizando a abordagem SCC-informada descrita aqui, é possível recuperar variantes em genes do cromossomo X associados a:
-
-- Síndrome de Klinefelter e Síndrome de Turner
-- Cardiomiopatia (ex: *DMD*, *AIFM1*)
-- Imunodeficiência
-- Doença de Alzheimer
-- Distrofia Muscular
-- Autismo e esquizofrenia
-- Deficiência intelectual e transtornos do neurodesenvolvimento
-- COVID-19, tuberculose, escoliose idiopática
-
-Muitas dessas variantes simplesmente **não são chamadas** com pipelines padrão — não porque não existam, mas porque o alinhamento e a chamada incorretos as transformam em falsos negativos ou as removem na filtragem.
-
----
-
-## Ferramentas úteis
-
-| Ferramenta | Uso | Link |
+| Software | Usage | Link |
 |------------|-----|------|
-| **XYalign** | Geração de genomas de referência SCC, diagnóstico de qualidade de alinhamento no chrX/Y | [GitHub](https://github.com/SexChrLab/XYalign) |
-| **bedtools maskfasta** | Mascaramento de regiões no genoma de referência | [Documentação](https://bedtools.readthedocs.io) |
-| **GATK HaplotypeCaller** | Chamada de variantes com suporte a ploidia variável | [GATK Docs](https://gatk.broadinstitute.org) |
-| **GATK GenotypeGVCFs** | Joint genotyping com suporte a ploidia mista | [GATK Docs](https://gatk.broadinstitute.org) |
-| **UCSC LiftOver** | Conversão de coordenadas entre versões do genoma (ex: hg19 → GRCh38) | [LiftOver](https://genome.ucsc.edu/cgi-bin/hgLiftOver) |
-
-Coordenadas das regiões especiais (PARs, XTR, amplicônicas) no GRCh38 utilizadas neste laboratório estão disponíveis em: `annotations/` neste repositório.
+| **XYalign** | Generation of SCC reference genomes, alignment quality diagnosis in chrX/Y | [GitHub](https://github.com/SexChrLab/XYalign) |
+| **bedtools maskfasta** | Masking of regions in the reference genome | [Documentation](https://bedtools.readthedocs.io) |
+| **GATK HaplotypeCaller** | Variant calling with support for variable ploidy | [GATK Docs](https://gatk.broadinstitute.org) |
+| **GATK GenotypeGVCFs** | Joint genotyping with support for mixed ploidy | [GATK Docs](https://gatk.broadinstitute.org) |
+| **UCSC LiftOver** | Coordinate conversion between genome versions (e.g., hg19 → GRCh38) | [LiftOver](https://genome.ucsc.edu/cgi-bin/hgLiftOver) |
 
 ---
 
-## Referências
+## References
 
 1. **Taravella Oill AM, Plaisier SB, Phung TN, Wilson MA** (2025). *Best practices for improving alignment and variant calling on human sex chromosomes.* bioRxiv. https://doi.org/10.1101/2025.04.29.651297
 
 2. **Van der Auwera GA & O'Connor BD** (2020). *Genomics in the Cloud: Using Docker, GATK, and WDL in Terra.* O'Reilly Media. — GATK Best Practices for Variant Calling: https://gatk.broadinstitute.org/hc/en-us/sections/360007226651-Best-Practices-Workflows
 
-3. **[Seu TCC]** — *[Título do seu TCC]*. [Instituição], [Ano]. *(Inserir referência completa)*
+3. **Aguiar-Barra G, Tou RP, Giudicelli GC, Tarazona-Santos E** — *Evaluation of methodologies for variant calling from Next-Generation Sequencing (NGS) data of the human X chromosome.* — UFMG, 2025.
 
 4. **Webster TH, Couse M, Grande BM, Karlins E, Phung TN, Richmond PA, Whitford W, Wilson MA** (2019). *Identifying, understanding, and correcting technical artifacts on the sex chromosomes in next-generation sequencing data.* GigaScience, 8(7). https://doi.org/10.1093/gigascience/giz074
 
 5. **Khramtsova EA, Wilson MA, Martin J, Winham SJ, He KY, Davis LK, Stranger BE** (2023). *Quality control and analytic best practices for testing genetic models of sex differences in large populations.* Cell, 186(10):2044–61.
 
 ---
-
-*Este guia é mantido pelo [Nome do Laboratório]. Para dúvidas ou contribuições, abra uma issue ou pull request.*
