@@ -7,7 +7,7 @@
 ## Summary
 
 - [Why is the X chromosome different?](#why-is-the-x-chromosome-different)
-- [Special regions of the X chromosome](#regiões-especiais-do-cromossomo-x)
+- [Special regions of the X chromosome](#special-regions-of-the-x-chromosome)
 - [Common problems when calling variants in chrX](#common-problems-when-calling-variants-in-chrx)
 - [Best practices](#best-practices)
   - [1. Choice of reference genome](#1-choice-of-reference-genome)
@@ -40,8 +40,8 @@ Treating the X chromosome as an autosome in XY samples leads to systematic error
 
 ### Pseudoautosomal Regions (PARs)
 PARs are regions at the ends of the X and Y chromosomes that recombine with each other during meiosis, behaving like autosomes. There are two regions:
-- **PAR1**: extremidade do braço curto (Xp/Yp) — which is longer
-- **PAR2**: extremidade do braço longo (Xq/Yq)
+- **PAR1**: short arm end (Xp/Yp) — which is longer
+- **PAR2**: long arm end (Xq/Yq)
 
 ### X-Transposed Region (XTR)
 The XTR is a region on the long arm of the X chromosome with approximately 99% sequence identity to a homologous region on the Y chromosome, resulting from an evolutionary transposition. This extreme similarity creates ambiguity in the alignment of reads, especially in XY samples.
@@ -181,20 +181,19 @@ Adjust the filtering thresholds according to the ploidy of the region:
 | **bedtools maskfasta** | Masking of regions in the reference genome | [Documentation](https://bedtools.readthedocs.io) |
 | **GATK HaplotypeCaller** | Variant calling with support for variable ploidy | [GATK Docs](https://gatk.broadinstitute.org) |
 | **GATK GenotypeGVCFs** | Joint genotyping with support for mixed ploidy | [GATK Docs](https://gatk.broadinstitute.org) |
-| **UCSC LiftOver** | Coordinate conversion between genome versions (e.g., hg19 → GRCh38) | [LiftOver](https://genome.ucsc.edu/cgi-bin/hgLiftOver) |
 
 ---
 
 ## References
 
-1. **Taravella Oill AM, Plaisier SB, Phung TN, Wilson MA** (2025). *Best practices for improving alignment and variant calling on human sex chromosomes.* bioRxiv. https://doi.org/10.1101/2025.04.29.651297
+1. **Aguiar-Barra G, Tou RP, Giudicelli GC, Tarazona-Santos E** — *Evaluation of methodologies for variant calling from Next-Generation Sequencing (NGS) data of the human X chromosome.* — UFMG, 2025.
 
-2. **Van der Auwera GA & O'Connor BD** (2020). *Genomics in the Cloud: Using Docker, GATK, and WDL in Terra.* O'Reilly Media. — GATK Best Practices for Variant Calling: https://gatk.broadinstitute.org/hc/en-us/sections/360007226651-Best-Practices-Workflows
+2. **Taravella Oill AM, Plaisier SB, Phung TN, Wilson MA** (2025). *Best practices for improving alignment and variant calling on human sex chromosomes.* bioRxiv. https://doi.org/10.1101/2025.04.29.651297
 
-3. **Aguiar-Barra G, Tou RP, Giudicelli GC, Tarazona-Santos E** — *Evaluation of methodologies for variant calling from Next-Generation Sequencing (NGS) data of the human X chromosome.* — UFMG, 2025.
+3. **Khramtsova EA, Wilson MA, Martin J, Winham SJ, He KY, Davis LK, Stranger BE** (2023). *Quality control and analytic best practices for testing genetic models of sex differences in large populations.* Cell, 186(10):2044–61.
 
-4. **Webster TH, Couse M, Grande BM, Karlins E, Phung TN, Richmond PA, Whitford W, Wilson MA** (2019). *Identifying, understanding, and correcting technical artifacts on the sex chromosomes in next-generation sequencing data.* GigaScience, 8(7). https://doi.org/10.1093/gigascience/giz074
+4. **Van der Auwera GA & O'Connor BD** (2020). *Genomics in the Cloud: Using Docker, GATK, and WDL in Terra.* O'Reilly Media. — GATK Best Practices for Variant Calling: https://gatk.broadinstitute.org/hc/en-us/sections/360007226651-Best-Practices-Workflows
 
-5. **Khramtsova EA, Wilson MA, Martin J, Winham SJ, He KY, Davis LK, Stranger BE** (2023). *Quality control and analytic best practices for testing genetic models of sex differences in large populations.* Cell, 186(10):2044–61.
+5. **Webster TH, Couse M, Grande BM, Karlins E, Phung TN, Richmond PA, Whitford W, Wilson MA** (2019). *Identifying, understanding, and correcting technical artifacts on the sex chromosomes in next-generation sequencing data.* GigaScience, 8(7). https://doi.org/10.1093/gigascience/giz074
 
 ---
