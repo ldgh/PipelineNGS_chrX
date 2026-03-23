@@ -1,6 +1,7 @@
 # Guide to Calling Variants on the X Chromosome
 
 Author: Giovanne de Aguiar Barra
+
 Based on my final course project and Taravella et al. 2025 best practices.
 
 > This guide is a supplement to the lab's general variant calling pipeline, focusing on the specifics and best practices for the X (and Y) chromosome. For the complete pipeline, see the PipelineNGSpublic repository.
